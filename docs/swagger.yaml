@@ -1,0 +1,576 @@
+basePath: /
+definitions:
+  controllers.CreateEventRequest:
+    properties:
+      category:
+        example: chill
+        type: string
+      cohost_names:
+        items:
+          type: string
+        type: array
+      description:
+        example: Chill music at the lake
+        type: string
+      end_time:
+        example: "2026-04-10T21:00:00Z"
+        type: string
+      event_type:
+        example: public
+        type: string
+      highlights:
+        items:
+          type: string
+        type: array
+      is_free:
+        example: true
+        type: boolean
+      latitude:
+        example: 12.98
+        type: number
+      location_name:
+        example: Ulsoor Lake, Bangalore
+        type: string
+      longitude:
+        example: 77.62
+        type: number
+      price:
+        example: 0
+        type: number
+      start_time:
+        example: "2026-04-10T18:00:00Z"
+        type: string
+      title:
+        example: Sunset Vibes
+        type: string
+      visibility:
+        description: '"visible" or "hidden" (for private events)'
+        example: visible
+        type: string
+    required:
+    - category
+    - description
+    - end_time
+    - event_type
+    - start_time
+    - title
+    type: object
+  controllers.LoginRequest:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+      password:
+        example: secret123
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  controllers.ProfileRequest:
+    properties:
+      full_name:
+        example: Mayank
+        type: string
+      interests:
+        example:
+        - music
+        - tech
+        items:
+          type: string
+        type: array
+      is_host:
+        example: true
+        type: boolean
+      latitude:
+        example: 12.97
+        type: number
+      longitude:
+        example: 77.59
+        type: number
+    type: object
+  controllers.SignupRequest:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+      password:
+        example: secret123
+        minLength: 6
+        type: string
+    required:
+    - email
+    - password
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: API server for NammaWave - Discover and join local events
+  title: NammaWave API
+  version: "1.0"
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Login payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Tokens returned
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Invalid credentials
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Login and get tokens
+      tags:
+      - Auth
+  /auth/signup:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Signup payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.SignupRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: User created
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Validation error or user exists
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Register a new user
+      tags:
+      - Auth
+  /events:
+    get:
+      description: Returns all events. Pass lat, lng, and optional radius (km) to
+        filter by proximity.
+      parameters:
+      - description: Latitude
+        example: 12.97
+        in: query
+        name: lat
+        type: number
+      - description: Longitude
+        example: 77.59
+        in: query
+        name: lng
+        type: number
+      - description: Radius in km (default 10)
+        example: 10
+        in: query
+        name: radius
+        type: number
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of events
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Invalid query params
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get all events or filter by location
+      tags:
+      - Events
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Event data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.CreateEventRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Event created
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create a new event
+      tags:
+      - Events
+  /events/{id}:
+    get:
+      parameters:
+      - description: Event ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Event details
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Event not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get a single event by ID
+      tags:
+      - Events
+  /events/{id}/join:
+    post:
+      description: For public events, joins immediately. For private events, returns
+        an error prompting the user to send a join request instead.
+      parameters:
+      - description: Event ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Joined successfully
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Already joined, private event, or event not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Join a public event directly
+      tags:
+      - Events
+  /events/{id}/leave:
+    post:
+      parameters:
+      - description: Event ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Left successfully
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Host cannot leave or event not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Leave an event
+      tags:
+      - Events
+  /events/{id}/request-join:
+    post:
+      description: Sends a join request that the host must approve. Only works for
+        private + visible events.
+      parameters:
+      - description: Event ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Join request sent
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Already requested, public event, or already a member
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Send a join request for a private event
+      tags:
+      - Join Requests
+  /events/{id}/requests:
+    get:
+      parameters:
+      - description: Event ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of pending requests
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Not the host or event not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get pending join requests for an event (host only)
+      tags:
+      - Join Requests
+  /join-requests/{requestId}/approve:
+    post:
+      description: Approves the request and adds the user as an attendee to the event.
+      parameters:
+      - description: Join Request ID
+        in: path
+        name: requestId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Request approved
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Not the host or request not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Approve a join request (host only)
+      tags:
+      - Join Requests
+  /join-requests/{requestId}/reject:
+    post:
+      parameters:
+      - description: Join Request ID
+        in: path
+        name: requestId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Request rejected
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Not the host or request not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Reject a join request (host only)
+      tags:
+      - Join Requests
+  /user/profile:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User profile
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: User not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get current user profile
+      tags:
+      - User
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Profile data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.ProfileRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Profile updated
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Validation error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Update user profile
+      tags:
+      - User
+securityDefinitions:
+  BearerAuth:
+    description: 'Enter your bearer token: Bearer <token>'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

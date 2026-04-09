@@ -1,0 +1,19 @@
+# Environment variables (NEVER commit secrets)
+.env
+.env.*
+
+# Binary output
+tmp/
+*.exe
+main
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Air live-reload
+tmp/

@@ -1,0 +1,43 @@
+package routes
+
+import (
+	"nammawave-backend/controllers"
+	"nammawave-backend/middleware"
+
+	"github.com/gin-gonic/gin"
+)
+
+func RegisterRoutes(r *gin.Engine) {
+	auth := r.Group("/auth")
+	{
+		auth.POST("/signup", controllers.Signup)
+		auth.POST("/login", controllers.Login)
+	}
+	auth = r.Group("/user")
+	auth.Use(middleware.AuthMiddleware())
+	{
+		auth.GET("/profile", controllers.GetProfile)
+		auth.PUT("/profile", controllers.UpdateProfile)
+	}
+
+	// Event routes (all protected)
+	events := r.Group("/events")
+	events.Use(middleware.AuthMiddleware())
+	{
+		events.GET("", controllers.GetAllEvents)
+		events.GET("/:id", controllers.GetEvent)
+		events.POST("", controllers.CreateEvent)
+		events.POST("/:id/join", controllers.JoinEvent)
+		events.POST("/:id/leave", controllers.LeaveEvent)
+		events.POST("/:id/request-join", controllers.RequestToJoinEvent)
+		events.GET("/:id/requests", controllers.GetPendingRequests)
+	}
+
+	// Join request management routes (host actions)
+	joinRequests := r.Group("/join-requests")
+	joinRequests.Use(middleware.AuthMiddleware())
+	{
+		joinRequests.POST("/:requestId/approve", controllers.ApproveJoinRequest)
+		joinRequests.POST("/:requestId/reject", controllers.RejectJoinRequest)
+	}
+}
