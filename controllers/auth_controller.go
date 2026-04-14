@@ -75,11 +75,17 @@ func Login(c *gin.Context) {
 
 // ProfileRequest represents profile update payload
 type ProfileRequest struct {
-	FullName  string   `json:"full_name" example:"Mayank"`
-	Interests []string `json:"interests" example:"music,tech"`
-	IsHost    bool     `json:"is_host" example:"true"`
-	Latitude  float64  `json:"latitude" example:"12.97"`
-	Longitude float64  `json:"longitude" example:"77.59"`
+	FullName   string `json:"full_name"`
+	Email      string `json:"email"`
+	ProfilePic string `json:"profile_pic"`
+	InstaID    string `json:"insta_id"`
+	LinkedIn   string `json:"linkedin"`
+
+	Interests []string `json:"interests"`
+	IsHost    bool     `json:"is_host"`
+
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
 }
 
 // UpdateProfile godoc
@@ -105,8 +111,13 @@ func UpdateProfile(c *gin.Context) {
 	}
 
 	err := services.UpdateProfile(
+		c.Request.Context(),
 		userID,
 		body.FullName,
+		body.Email,
+		body.ProfilePic,
+		body.InstaID,
+		body.LinkedIn,
 		body.Interests,
 		body.IsHost,
 		body.Latitude,
@@ -114,7 +125,7 @@ func UpdateProfile(c *gin.Context) {
 	)
 
 	if err != nil {
-		c.JSON(500, gin.H{"error": "failed to update profile"})
+		c.JSON(400, gin.H{"error": err.Error()})
 		return
 	}
 

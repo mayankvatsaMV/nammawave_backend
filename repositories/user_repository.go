@@ -2,7 +2,6 @@ package repositories
 
 import (
 	"context"
-	"fmt"
 	"nammawave-backend/config"
 	"nammawave-backend/models"
 	"time"
@@ -18,15 +17,24 @@ func CreateUser(user models.User) (models.User, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	// ✅ FIX: capture result
+	// 🔥 Ensure defaults
+	if user.Interests == nil {
+		user.Interests = []string{}
+	}
+
+	// Optional defaults
+	if user.ProfilePic == "" {
+		user.ProfilePic = ""
+	}
+
+	// Insert
 	res, err := col.InsertOne(ctx, user)
 	if err != nil {
 		return user, err
 	}
 
-	// ✅ set ID properly
 	user.ID = res.InsertedID.(primitive.ObjectID)
-	fmt.Println(user)
+
 	return user, nil
 }
 
@@ -61,12 +69,16 @@ func GetUserByID(ctx context.Context, userID string) (models.User, error) {
 func UpdateUserProfile(userID string, update bson.M) error {
 	col := config.GetCollection("users")
 
-	objID, _ := primitive.ObjectIDFromHex(userID)
+	objID, err := primitive.ObjectIDFromHex(userID)
+	if err != nil {
+		return err
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	_, err := col.UpdateOne(ctx,
+	_, err = col.UpdateOne(
+		ctx,
 		bson.M{"_id": objID},
 		bson.M{"$set": update},
 	)

@@ -30,6 +30,16 @@ func Signup(ctx context.Context, email, password string) (models.User, error) {
 	user := models.User{
 		Email:    email,
 		Password: hash,
+
+		FullName:   "",
+		Username:   "",
+		ProfilePic: "",
+		InstaID:    "",
+		LinkedIn:   "",
+
+		Interests:  []string{},
+		IsHost:     false,
+		IsVerified: false,
 	}
 
 	return repositories.CreateUser(user)
@@ -65,16 +75,49 @@ func Login(ctx context.Context, email, password string) (map[string]interface{},
 	}, nil
 }
 
-func UpdateProfile(userID string, fullName string, interests []string, isHost bool, lat, long float64) error {
+func UpdateProfile(
+	ctx context.Context,
+	userID string,
+	fullName string,
+	email string,
+	profilePic string,
+	instaID string,
+	linkedin string,
+	interests []string,
+	isHost bool,
+	lat, long float64,
+) error {
 
-	update := bson.M{
-		"full_name": fullName,
-		"interests": interests,
-		"is_host":   isHost,
-		"location": bson.M{
-			"type":        "Point",
-			"coordinates": []float64{long, lat},
-		},
+	if email != "" {
+		existing, err := repositories.GetUserByEmail(ctx, email)
+		if err == nil && existing.ID.Hex() != userID {
+			return errors.New("email already in use")
+		}
+	}
+
+	update := bson.M{}
+
+	if fullName != "" {
+		update["full_name"] = fullName
+	}
+	if email != "" {
+		update["email"] = email
+	}
+	if profilePic != "" {
+		update["profile_pic"] = profilePic
+	}
+	if instaID != "" {
+		update["insta_id"] = instaID
+	}
+	if linkedin != "" {
+		update["linkedin"] = linkedin
+	}
+
+	update["interests"] = interests
+	update["is_host"] = isHost
+	update["location"] = bson.M{
+		"type":        "Point",
+		"coordinates": []float64{long, lat},
 	}
 
 	return repositories.UpdateUserProfile(userID, update)
