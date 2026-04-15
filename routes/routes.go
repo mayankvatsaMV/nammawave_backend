@@ -72,6 +72,16 @@ func RegisterRoutes(r *gin.Engine) {
 	{
 		user.GET("/profile", controllers.GetProfile)
 		user.PUT("/profile", controllers.UpdateProfile)
+
+		// 🔥 Event Profile (NEW)
+		user.POST("/event-profile", controllers.CreateEventProfile)
+		user.GET("/event-profile", controllers.GetEventProfile)
+		user.PUT("/event-profile", controllers.UpdateEventProfile)
+
+		user.PUT("/event-profile/rating", controllers.UpdateRating)
+
+		user.POST("/event-profile/badge", controllers.AddBadge)
+		user.DELETE("/event-profile/badge", controllers.RemoveBadge)
 	}
 
 	// 🎉 Event routes (protected)
